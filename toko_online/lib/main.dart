@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(const TokoApp());
@@ -156,6 +156,9 @@ class Produk {
 
   int get hargaAkhir => harga * (100 - diskon) ~/ 100;
   bool get adaDiskon => diskon > 0;
+  // Contoh: 'Kaos Polos Premium' -> assets/images/kaos_polos_premium.jpg
+  String get gambar =>
+      'assets/images/${nama.toLowerCase().replaceAll(' ', '_')}.jpg';
 }
 
 const List<String> daftarKategori = [
@@ -166,12 +169,12 @@ const List<String> daftarKategori = [
   'Elektronik',
 ];
 
-const Map<String, String> ikonKategori = {
-  'Semua': '✨',
-  'Pakaian': '👕',
-  'Tas & Sepatu': '👟',
-  'Aksesoris': '🕶️',
-  'Elektronik': '🎧',
+const Map<String, IconData> ikonKategori = {
+  'Semua': Icons.apps_rounded,
+  'Pakaian': Icons.checkroom_outlined,
+  'Tas & Sepatu': Icons.backpack_outlined,
+  'Aksesoris': Icons.watch_outlined,
+  'Elektronik': Icons.headphones_outlined,
 };
 
 const Map<String, Color> warnaKategori = {
@@ -500,19 +503,19 @@ class GambarProduk extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: produk.warna,
-      alignment: Alignment.center,
-      child: Center(
-        child: Container(
-          width: ukuranIkon * 1.7,
-          height: ukuranIkon * 1.7,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withAlpha(120),
-          ),
-          child: Text(produk.ikon, style: TextStyle(fontSize: ukuranIkon)),
+    return Image.asset(
+      produk.gambar,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      // Dipakai kalau fotonya belum ada.
+      errorBuilder: (context, error, stackTrace) => Container(
+        color: produk.warna,
+        alignment: Alignment.center,
+        child: Icon(
+          ikonKategori[produk.kategori],
+          size: ukuranIkon,
+          color: warnaTeksRedup,
         ),
       ),
     );
@@ -707,7 +710,6 @@ class ChipPilihan extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         constraints: const BoxConstraints(minWidth: 52),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: dipilih ? warnaUtama : Colors.white,
           border: Border.all(
@@ -715,11 +717,15 @@ class ChipPilihan extends StatelessWidget {
           ),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: dipilih ? Colors.white : warnaTeks,
-            fontWeight: FontWeight.w700,
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: dipilih ? Colors.white : warnaTeks,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -959,11 +965,11 @@ class _TabBerandaState extends State<TabBeranda> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Halo, selamat datang 👋',
+                  'Selamat datang',
                   style: TextStyle(fontSize: 13, color: warnaTeksRedup),
                 ),
                 const SizedBox(height: 2),
-                Text('Mau tampil gaya apa hari ini?',
+                Text('Temukan produk pilihan',
                     style: judulSerif(ukuran: 22)),
                 const SizedBox(height: 14),
                 Container(
@@ -1038,7 +1044,7 @@ class DataBanner {
   final String label;
   final String judul;
   final String subjudul;
-  final String ikon;
+  final IconData ikon;
   final List<Color> warna;
 
   const DataBanner({
@@ -1055,21 +1061,21 @@ const List<DataBanner> daftarBanner = [
     label: 'PROMO AKHIR TAHUN',
     judul: 'Diskon hingga 40%',
     subjudul: 'Fashion dan gadget pilihan dengan harga spesial',
-    ikon: '🔥',
+    ikon: Icons.local_offer_outlined,
     warna: [Color(0xFF1F4D3F), Color(0xFF3E8E6F)],
   ),
   DataBanner(
     label: 'KOLEKSI BARU',
     judul: 'Gaya terbaru harianmu',
     subjudul: 'Temukan padanan yang serasi untuk semua suasana',
-    ikon: '🛍️',
+    ikon: Icons.shopping_bag_outlined,
     warna: [Color(0xFF8A5A14), Color(0xFFE0A030)],
   ),
   DataBanner(
     label: 'GRATIS ONGKIR',
     judul: 'Belanja lebih hemat',
     subjudul: 'Min. belanja Rp 300.000 ke seluruh Indonesia',
-    ikon: '🚚',
+    ikon: Icons.local_shipping_outlined,
     warna: [Color(0xFFB4410E), Color(0xFFF2742B)],
   ),
 ];
@@ -1214,7 +1220,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(b.ikon, style: const TextStyle(fontSize: 68)),
+                            Icon(b.ikon, size: 64, color: Colors.white70),
                           ],
                         ),
                       ),
@@ -1346,9 +1352,10 @@ class KategoriBulat extends StatelessWidget {
                       width: 2.5,
                     ),
                   ),
-                  child: Text(
-                    ikonKategori[kategori] ?? '',
-                    style: const TextStyle(fontSize: 26),
+                  child: Icon(
+                    ikonKategori[kategori],
+                    size: 26,
+                    color: warnaUtama,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1542,10 +1549,7 @@ class TabKategori extends StatelessWidget {
                     ],
                   ),
                 ),
-                Text(
-                  ikonKategori[kategori] ?? '',
-                  style: const TextStyle(fontSize: 54),
-                ),
+                Icon(ikonKategori[kategori], size: 48, color: warnaUtama),
                 const SizedBox(width: 6),
                 const Icon(Icons.chevron_right_rounded),
               ],
@@ -1606,7 +1610,7 @@ class TampilanKosong extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1725,7 +1729,7 @@ class TabPesanan extends StatelessWidget {
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Text(
-                          '${i.produk.ikon} ${i.produk.nama}$ukuran x${i.jumlah}'
+                          '${i.produk.nama}$ukuran x${i.jumlah}'
                           ' - ${formatRupiah(i.produk.hargaAkhir * i.jumlah)}',
                         ),
                       );
@@ -2353,8 +2357,9 @@ class _HalamanCheckoutState extends State<HalamanCheckout> {
                     keyboardType: TextInputType.phone,
                     decoration: _hiasan('Nomor telepon'),
                     validator: (nilai) {
-                      if (nilai == null || nilai.trim().length < 9) {
-                        return 'Nomor telepon minimal 9 digit';
+                      final nomor = nilai?.trim() ?? '';
+                      if (!RegExp(r'^\+?[0-9]{9,15}$').hasMatch(nomor)) {
+                        return 'Isi 9-15 digit angka';
                       }
                       return null;
                     },
@@ -2470,7 +2475,7 @@ class HalamanSukses extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
