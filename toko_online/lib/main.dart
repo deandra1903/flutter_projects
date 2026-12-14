@@ -13,13 +13,17 @@ void main() {
 const String namaToko = 'SERASI';
 const String sloganToko = 'Gaya yang serasi untukmu';
 
-const Color warnaUtama = Color(0xFF1F4D3F); // hijau tua
-const Color warnaAksen = Color(0xFFF2A93B); // kuning emas (bintang)
-const Color warnaDiskon = Color(0xFFE5484D); // merah diskon
-const Color warnaLatar = Color(0xFFFAF7F2); // krem lembut
-const Color warnaTeks = Color(0xFF1C1C1C);
-const Color warnaTeksRedup = Color(0xFF6B6B6B);
-const Color warnaHijauMuda = Color(0xFFDCEBE4);
+// Palet tenang: hijau tua hampir hitam, latar off-white, kartu putih.
+const Color warnaUtama = Color(0xFF1F3A33);
+const Color warnaAksen = Color(0xFFA67C2E);
+const Color warnaDiskon = Color(0xFFA83A2A);
+const Color warnaLatar = Color(0xFFF4F1EA);
+const Color warnaKartu = Color(0xFFFFFFFF);
+const Color warnaTeks = Color(0xFF1E1E1C);
+const Color warnaTeksRedup = Color(0xFF6E6A62);
+const Color warnaHijauMuda = Color(0xFFE6ECE7);
+const Color warnaGaris = Color(0xFFE2DDD2);
+const Color warnaBayangan = Color(0x143A2E1C);
 
 // Gaya huruf untuk judul (memakai font bawaan Flutter).
 TextStyle judulSerif({
@@ -29,6 +33,8 @@ TextStyle judulSerif({
   double jarak = 0,
 }) {
   return TextStyle(
+    fontFamily: 'PlayfairDisplay',
+    fontFamilyFallback: const ['Georgia', 'Noto Serif', 'serif'],
     fontSize: ukuran,
     color: warna,
     fontWeight: berat,
@@ -36,18 +42,12 @@ TextStyle judulSerif({
   );
 }
 
-// Bayangan lembut untuk kartu.
-BoxDecoration hiasanKartu({double radius = 16}) {
+// Kartu gading dengan garis tipis dan bayangan hangat.
+BoxDecoration hiasanKartu({double radius = 6}) {
   return BoxDecoration(
-    color: Colors.white,
+    color: warnaKartu,
     borderRadius: BorderRadius.circular(radius),
-    boxShadow: const [
-      BoxShadow(
-        color: Color(0x14000000),
-        blurRadius: 14,
-        offset: Offset(0, 5),
-      ),
-    ],
+    border: Border.all(color: warnaGaris),
   );
 }
 
@@ -68,11 +68,16 @@ ThemeData buatTema() {
   final skema = ColorScheme.fromSeed(seedColor: warnaUtama).copyWith(
     primary: warnaUtama,
     onPrimary: Colors.white,
-    surface: Colors.white,
+    secondary: warnaAksen,
+    error: warnaDiskon,
+    surface: warnaKartu,
     onSurface: warnaTeks,
+    outline: warnaGaris,
+    outlineVariant: warnaGaris,
   );
   final dasar = ThemeData(
     useMaterial3: true,
+    fontFamily: 'Poppins',
     colorScheme: skema,
     scaffoldBackgroundColor: warnaLatar,
   );
@@ -82,23 +87,50 @@ ThemeData buatTema() {
       bodyColor: warnaTeks,
       displayColor: warnaTeks,
     ),
+    dividerTheme: const DividerThemeData(color: warnaGaris, thickness: 1),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: warnaUtama,
+      selectionColor: warnaUtama.withAlpha(60),
+      selectionHandleColor: warnaUtama,
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: warnaLatar,
       foregroundColor: warnaTeks,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
     ),
-    navigationBarTheme: const NavigationBarThemeData(
-      backgroundColor: Colors.white,
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: warnaKartu,
+      surfaceTintColor: Colors.transparent,
       indicatorColor: warnaHijauMuda,
+      elevation: 0,
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final aktif = states.contains(WidgetState.selected);
+        return TextStyle(
+          fontSize: 12,
+          fontWeight: aktif ? FontWeight.w800 : FontWeight.w500,
+          color: aktif ? warnaUtama : warnaTeksRedup,
+        );
+      }),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: warnaUtama,
+      contentTextStyle: const TextStyle(color: Colors.white),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: warnaUtama,
+      linearTrackColor: warnaGaris,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: warnaUtama,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(6),
         ),
         textStyle: const TextStyle(
           fontWeight: FontWeight.w700,
@@ -130,7 +162,6 @@ class TokoApp extends StatelessWidget {
 class Produk {
   final String nama;
   final String merek;
-  final String ikon;
   final String kategori;
   final String deskripsi;
   final int harga; // harga normal
@@ -143,7 +174,6 @@ class Produk {
   const Produk({
     required this.nama,
     required this.merek,
-    required this.ikon,
     required this.kategori,
     required this.deskripsi,
     required this.harga,
@@ -156,6 +186,7 @@ class Produk {
 
   int get hargaAkhir => harga * (100 - diskon) ~/ 100;
   bool get adaDiskon => diskon > 0;
+
   // Contoh: 'Kaos Polos Premium' -> assets/images/kaos_polos_premium.jpg
   String get gambar =>
       'assets/images/${nama.toLowerCase().replaceAll(' ', '_')}.jpg';
@@ -170,7 +201,7 @@ const List<String> daftarKategori = [
 ];
 
 const Map<String, IconData> ikonKategori = {
-  'Semua': Icons.apps_rounded,
+  'Semua': Icons.apps_outlined,
   'Pakaian': Icons.checkroom_outlined,
   'Tas & Sepatu': Icons.backpack_outlined,
   'Aksesoris': Icons.watch_outlined,
@@ -178,11 +209,11 @@ const Map<String, IconData> ikonKategori = {
 };
 
 const Map<String, Color> warnaKategori = {
-  'Semua': Color(0xFFE8F1F8),
-  'Pakaian': Color(0xFFFBE9E7),
-  'Tas & Sepatu': Color(0xFFFFF3E0),
-  'Aksesoris': Color(0xFFE0F2F1),
-  'Elektronik': Color(0xFFECEFF1),
+  'Semua': Color(0xFFD3DEDD),
+  'Pakaian': Color(0xFFEDD3C5),
+  'Tas & Sepatu': Color(0xFFEEDCBE),
+  'Aksesoris': Color(0xFFCDDFD8),
+  'Elektronik': Color(0xFFD8D8D0),
 };
 
 const List<String> _ukuranBaju = ['S', 'M', 'L', 'XL'];
@@ -192,145 +223,133 @@ const List<Produk> daftarProduk = [
   Produk(
     nama: 'Kaos Polos Premium',
     merek: 'URBAN BASIC',
-    ikon: '👕',
     kategori: 'Pakaian',
     deskripsi: 'Kaos katun combed 30s yang adem, lembut, dan tidak mudah melar.',
     harga: 85000,
     rating: 4.8,
     terjual: 2400,
-    warna: Color(0xFFE8F1F8),
+    warna: Color(0xFFD3DEDD),
     ukuran: _ukuranBaju,
   ),
   Produk(
     nama: 'Kemeja Flanel Kotak',
     merek: 'NORTHLINE',
-    ikon: '👔',
     kategori: 'Pakaian',
     deskripsi: 'Kemeja flanel motif kotak dengan bahan tebal dan hangat.',
     harga: 210000,
     diskon: 20,
     rating: 4.7,
     terjual: 860,
-    warna: Color(0xFFFBE9E7),
+    warna: Color(0xFFEDD3C5),
     ukuran: _ukuranBaju,
   ),
   Produk(
     nama: 'Jaket Hoodie Fleece',
     merek: 'NORTHLINE',
-    ikon: '🧥',
     kategori: 'Pakaian',
     deskripsi: 'Hoodie berbahan fleece lembut, cocok untuk cuaca dingin.',
     harga: 299000,
     diskon: 30,
     rating: 4.9,
     terjual: 1300,
-    warna: Color(0xFFEDE7F6),
+    warna: Color(0xFFDCD1D3),
     ukuran: _ukuranBaju,
   ),
   Produk(
     nama: 'Sepatu Sneakers Putih',
     merek: 'STRIDE',
-    ikon: '👟',
     kategori: 'Tas & Sepatu',
     deskripsi: 'Sepatu ringan dengan sol empuk, cocok untuk jalan santai.',
     harga: 459000,
     diskon: 25,
     rating: 4.8,
     terjual: 1900,
-    warna: Color(0xFFFFF3E0),
+    warna: Color(0xFFEEDCBE),
     ukuran: _ukuranSepatu,
   ),
   Produk(
     nama: 'Tas Ransel Urban',
     merek: 'DAYPACK CO',
-    ikon: '🎒',
     kategori: 'Tas & Sepatu',
     deskripsi: 'Ransel muat laptop 14 inci dengan banyak kantong.',
     harga: 249000,
     rating: 4.6,
     terjual: 740,
-    warna: Color(0xFFE8F5E9),
+    warna: Color(0xFFD4E1D2),
   ),
   Produk(
     nama: 'Topi Baseball Classic',
     merek: 'CAPITAL',
-    ikon: '🧢',
     kategori: 'Aksesoris',
     deskripsi: 'Topi dengan ukuran yang bisa diatur di bagian belakang.',
     harga: 69000,
     rating: 4.5,
     terjual: 520,
-    warna: Color(0xFFFFEBEE),
+    warna: Color(0xFFE8D0C9),
   ),
   Produk(
     nama: 'Jam Tangan Analog',
     merek: 'TIMELESS',
-    ikon: '⌚',
     kategori: 'Aksesoris',
     deskripsi: 'Jam tangan analog dengan tali kulit dan kaca anti gores.',
     harga: 529000,
     diskon: 15,
     rating: 4.9,
     terjual: 380,
-    warna: Color(0xFFF5F0E6),
+    warna: Color(0xFFE5DCC8),
   ),
   Produk(
     nama: 'Kacamata Hitam Retro',
     merek: 'SUNNY',
-    ikon: '🕶️',
     kategori: 'Aksesoris',
     deskripsi: 'Kacamata hitam dengan lensa anti silau dan perlindungan UV.',
     harga: 219000,
     diskon: 40,
     rating: 4.7,
     terjual: 970,
-    warna: Color(0xFFE0F2F1),
+    warna: Color(0xFFCDDFD8),
   ),
   Produk(
     nama: 'Headphone Wireless',
     merek: 'SOUNDLY',
-    ikon: '🎧',
     kategori: 'Elektronik',
     deskripsi: 'Headphone nyaman untuk mendengarkan musik berjam-jam.',
     harga: 329000,
     rating: 4.8,
     terjual: 1100,
-    warna: Color(0xFFECEFF1),
+    warna: Color(0xFFD8D8D0),
   ),
   Produk(
     nama: 'Powerbank 10000 mAh',
     merek: 'VOLT',
-    ikon: '🔋',
     kategori: 'Elektronik',
     deskripsi: 'Powerbank ringkas dengan dua port USB dan pengisian cepat.',
     harga: 195000,
     diskon: 10,
     rating: 4.6,
     terjual: 3200,
-    warna: Color(0xFFFFF8E1),
+    warna: Color(0xFFECE1BC),
   ),
   Produk(
     nama: 'Speaker Bluetooth Mini',
     merek: 'SOUNDLY',
-    ikon: '🔊',
     kategori: 'Elektronik',
     deskripsi: 'Speaker portabel dengan suara jernih dan baterai awet.',
     harga: 369000,
     diskon: 35,
     rating: 4.7,
     terjual: 1500,
-    warna: Color(0xFFE3F2FD),
+    warna: Color(0xFFCAD7DA),
   ),
   Produk(
     nama: 'Botol Minum 750 ml',
     merek: 'HYDRA',
-    ikon: '🥤',
     kategori: 'Aksesoris',
     deskripsi: 'Botol minum tahan bocor, mudah dibawa ke mana saja.',
     harga: 55000,
     rating: 4.5,
     terjual: 4100,
-    warna: Color(0xFFE8EAF6),
+    warna: Color(0xFFD0D6D2),
   ),
 ];
 
@@ -508,14 +527,15 @@ class GambarProduk extends StatelessWidget {
       fit: BoxFit.cover,
       width: double.infinity,
       height: double.infinity,
-      // Dipakai kalau fotonya belum ada.
+      cacheWidth: 800,
+      // Tampilan cadangan kalau fotonya tidak ketemu.
       errorBuilder: (context, error, stackTrace) => Container(
-        color: produk.warna,
+        color: const Color(0xFFE9E4D8),
         alignment: Alignment.center,
         child: Icon(
-          ikonKategori[produk.kategori],
+          ikonKategori[produk.kategori] ?? Icons.image_outlined,
           size: ukuranIkon,
-          color: warnaTeksRedup,
+          color: warnaTeksRedup.withAlpha(150),
         ),
       ),
     );
@@ -575,7 +595,7 @@ class TeksHarga extends StatelessWidget {
               formatRupiah(produk.harga),
               style: TextStyle(
                 fontSize: ukuran - 3,
-                color: Colors.grey.shade500,
+                color: warnaTeksRedup,
                 decoration: TextDecoration.lineThrough,
               ),
             ),
@@ -643,9 +663,9 @@ class TombolWishlist extends StatelessWidget {
         }
 
         return Material(
-          color: Colors.white,
+          color: warnaKartu,
           elevation: 2,
-          shadowColor: Colors.black26,
+          shadowColor: const Color(0x333A2E1C),
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
@@ -711,11 +731,11 @@ class ChipPilihan extends StatelessWidget {
         constraints: const BoxConstraints(minWidth: 52),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         decoration: BoxDecoration(
-          color: dipilih ? warnaUtama : Colors.white,
+          color: dipilih ? warnaUtama : warnaKartu,
           border: Border.all(
-            color: dipilih ? warnaUtama : Colors.grey.shade300,
+            color: dipilih ? warnaUtama : warnaGaris,
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Center(
           widthFactor: 1,
@@ -768,9 +788,9 @@ class KartuProduk extends StatelessWidget {
     return Container(
       decoration: hiasanKartu(),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(6),
         child: Material(
-          color: Colors.white,
+          color: warnaKartu,
           child: InkWell(
             onTap: () {
               Navigator.push(
@@ -824,10 +844,7 @@ class KartuProduk extends StatelessWidget {
                         produk.nama,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: judulSerif(ukuran: 14.5, berat: FontWeight.w600),
                       ),
                       const SizedBox(height: 4),
                       BarisRating(produk: produk),
@@ -964,16 +981,23 @@ class _TabBerandaState extends State<TabBeranda> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Selamat datang',
-                  style: TextStyle(fontSize: 13, color: warnaTeksRedup),
+                Text(
+                  sloganToko.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 2,
+                    fontWeight: FontWeight.w700,
+                    color: warnaTeksRedup,
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text('Temukan produk pilihan',
-                    style: judulSerif(ukuran: 22)),
+                const SizedBox(height: 6),
+                Text(
+                  'Koleksi pilihan',
+                  style: judulSerif(ukuran: 26, berat: FontWeight.w600),
+                ),
                 const SizedBox(height: 14),
                 Container(
-                  decoration: hiasanKartu(radius: 14),
+                  decoration: hiasanKartu(radius: 6),
                   child: TextField(
                     decoration: const InputDecoration(
                       hintText: 'Cari produk atau merek',
@@ -1044,14 +1068,12 @@ class DataBanner {
   final String label;
   final String judul;
   final String subjudul;
-  final IconData ikon;
   final List<Color> warna;
 
   const DataBanner({
     required this.label,
     required this.judul,
     required this.subjudul,
-    required this.ikon,
     required this.warna,
   });
 }
@@ -1061,22 +1083,19 @@ const List<DataBanner> daftarBanner = [
     label: 'PROMO AKHIR TAHUN',
     judul: 'Diskon hingga 40%',
     subjudul: 'Fashion dan gadget pilihan dengan harga spesial',
-    ikon: Icons.local_offer_outlined,
-    warna: [Color(0xFF1F4D3F), Color(0xFF3E8E6F)],
+    warna: [Color(0xFF1F3A33), Color(0xFF1F3A33)],
   ),
   DataBanner(
     label: 'KOLEKSI BARU',
     judul: 'Gaya terbaru harianmu',
     subjudul: 'Temukan padanan yang serasi untuk semua suasana',
-    ikon: Icons.shopping_bag_outlined,
-    warna: [Color(0xFF8A5A14), Color(0xFFE0A030)],
+    warna: [Color(0xFF3B3A36), Color(0xFF3B3A36)],
   ),
   DataBanner(
     label: 'GRATIS ONGKIR',
     judul: 'Belanja lebih hemat',
     subjudul: 'Min. belanja Rp 300.000 ke seluruh Indonesia',
-    ikon: Icons.local_shipping_outlined,
-    warna: [Color(0xFFB4410E), Color(0xFFF2742B)],
+    warna: [Color(0xFF5C3426), Color(0xFF5C3426)],
   ),
 ];
 
@@ -1132,99 +1151,45 @@ class _BannerCarouselState extends State<BannerCarousel> {
               itemBuilder: (context, index) {
                 final b = daftarBanner[index];
                 return ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Stack(
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: b.warna,
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    color: b.warna.first,
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(22, 20, 22, 34),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          b.label,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2,
                           ),
                         ),
-                      ),
-                      // Lingkaran dekorasi
-                      Positioned(
-                        right: -40,
-                        top: -40,
-                        child: Container(
-                          width: 170,
-                          height: 170,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withAlpha(28),
+                        const SizedBox(height: 10),
+                        Text(
+                          b.judul,
+                          style: judulSerif(
+                            ukuran: 26,
+                            warna: Colors.white,
+                            berat: FontWeight.w600,
                           ),
                         ),
-                      ),
-                      Positioned(
-                        right: 70,
-                        bottom: -60,
-                        child: Container(
-                          width: 130,
-                          height: 130,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withAlpha(20),
+                        const SizedBox(height: 8),
+                        Text(
+                          b.subjudul,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 16, 28),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withAlpha(40),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      b.label,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    b.judul,
-                                    style: judulSerif(
-                                      ukuran: 24,
-                                      warna: Colors.white,
-                                      berat: FontWeight.w800,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    b.subjudul,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(b.ikon, size: 64, color: Colors.white70),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },
@@ -1326,46 +1291,34 @@ class KategoriBulat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 112,
+      height: 48,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
         itemCount: daftarKategori.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 18),
+        separatorBuilder: (context, index) => const SizedBox(width: 24),
         itemBuilder: (context, index) {
           final kategori = daftarKategori[index];
           final aktif = kategori == terpilih;
           return GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => onPilih(kategori),
             child: Column(
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 58,
-                  height: 58,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: warnaKategori[kategori] ?? Colors.grey.shade100,
-                    border: Border.all(
-                      color: aktif ? warnaUtama : Colors.transparent,
-                      width: 2.5,
-                    ),
-                  ),
-                  child: Icon(
-                    ikonKategori[kategori],
-                    size: 26,
-                    color: warnaUtama,
-                  ),
-                ),
-                const SizedBox(height: 6),
                 Text(
                   kategori,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: aktif ? FontWeight.w800 : FontWeight.w500,
-                    color: aktif ? warnaUtama : warnaTeks,
+                    color: aktif ? warnaUtama : warnaTeksRedup,
                   ),
+                ),
+                const SizedBox(height: 6),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 2,
+                  width: aktif ? 24 : 0,
+                  color: warnaUtama,
                 ),
               ],
             ),
@@ -1422,8 +1375,8 @@ class _FlashSaleState extends State<FlashSale> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
-        color: warnaDiskon,
-        borderRadius: BorderRadius.circular(6),
+        color: warnaUtama,
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         nilai.toString().padLeft(2, '0'),
@@ -1446,10 +1399,7 @@ class _FlashSaleState extends State<FlashSale> {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF0EC),
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: hiasanKartu(radius: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1457,9 +1407,9 @@ class _FlashSaleState extends State<FlashSale> {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
-                const Icon(Icons.bolt_rounded, color: warnaDiskon),
-                const SizedBox(width: 2),
-                Text('Flash Sale', style: judulSerif(ukuran: 19)),
+                const Icon(Icons.schedule_outlined, color: warnaUtama),
+                const SizedBox(width: 6),
+                Text('Penawaran Terbatas', style: judulSerif(ukuran: 18)),
                 const Spacer(),
                 _kotakWaktu(jam),
                 const Padding(
@@ -1517,7 +1467,7 @@ class TabKategori extends StatelessWidget {
             daftarProduk.where((p) => p.kategori == kategori).length;
 
         return InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(6),
           onTap: () {
             Navigator.push(
               context,
@@ -1529,10 +1479,7 @@ class TabKategori extends StatelessWidget {
           child: Container(
             height: 108,
             padding: const EdgeInsets.symmetric(horizontal: 22),
-            decoration: BoxDecoration(
-              color: warnaKategori[kategori],
-              borderRadius: BorderRadius.circular(20),
-            ),
+            decoration: hiasanKartu(radius: 6),
             child: Row(
               children: [
                 Expanded(
@@ -1549,7 +1496,7 @@ class TabKategori extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(ikonKategori[kategori], size: 48, color: warnaUtama),
+                Icon(ikonKategori[kategori], size: 38, color: warnaUtama),
                 const SizedBox(width: 6),
                 const Icon(Icons.chevron_right_rounded),
               ],
@@ -1705,7 +1652,7 @@ class TabPesanan extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 14),
               decoration: hiasanKartu(),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(6),
                 child: ExpansionTile(
                   shape: const Border(),
                   collapsedShape: const Border(),
@@ -1809,7 +1756,7 @@ class _HalamanDetailState extends State<HalamanDetail> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(6),
                     child: SizedBox(
                       width: double.infinity,
                       height: 360,
@@ -1918,10 +1865,11 @@ class _HalamanDetailState extends State<HalamanDetail> {
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: warnaKartu,
+          border: Border(top: BorderSide(color: warnaGaris)),
           boxShadow: [
             BoxShadow(
-              color: Color(0x1A000000),
+              color: warnaBayangan,
               blurRadius: 16,
               offset: Offset(0, -4),
             ),
@@ -1978,14 +1926,14 @@ class KontrolJumlah extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: warnaGaris),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(6),
             onTap: () => keranjang.kurang(item),
             child: const Padding(
               padding: EdgeInsets.all(6),
@@ -2000,7 +1948,7 @@ class KontrolJumlah extends StatelessWidget {
             ),
           ),
           InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(6),
             onTap: () => keranjang.tambah(item.produk, item.ukuran),
             child: const Padding(
               padding: EdgeInsets.all(6),
@@ -2068,7 +2016,7 @@ class HalamanKeranjang extends StatelessWidget {
                                 width: 84,
                                 height: 104,
                                 child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(6),
                                   child: GambarProduk(
                                     produk: p,
                                     ukuranIkon: 36,
@@ -2120,13 +2068,14 @@ class HalamanKeranjang extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: const BoxDecoration(
-                      color: Colors.white,
+                      color: warnaKartu,
+                      border: Border(top: BorderSide(color: warnaGaris)),
                       borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(24),
+                        top: Radius.circular(12),
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Color(0x1A000000),
+                          color: warnaBayangan,
                           blurRadius: 20,
                           offset: Offset(0, -4),
                         ),
@@ -2151,7 +2100,7 @@ class HalamanKeranjang extends StatelessWidget {
                                 value: subtotal / batasGratisOngkir,
                                 minHeight: 6,
                                 color: warnaUtama,
-                                backgroundColor: Colors.grey.shade200,
+                                backgroundColor: warnaGaris,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -2304,17 +2253,17 @@ class _HalamanCheckoutState extends State<HalamanCheckout> {
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: warnaKartu,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: warnaGaris),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: warnaGaris),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         borderSide: const BorderSide(color: warnaUtama, width: 1.6),
       ),
     );
